@@ -1,0 +1,26 @@
+name: Verify Horizons ephemeris
+on:
+  push:
+    branches: [verify-horizons-ephemeris]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Verify NASA JPL Horizons vectors
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const sources = { pluto: '999', ceres: '1;', haumea: '136108;', makemake: '136472;', eris: '136199;', europa: '502', ganymede: '503', titan: '606', enceladus: '602' };
+          for (const [id, designation] of Object.entries(sources)) {
+            const query = new URLSearchParams({ format: 'json', COMMAND: designation, OBJ_DATA: 'NO', EPHEM_TYPE: 'VECTORS', CENTER: '500@10', TLIST: '2026-Dec-03 01:41:17.630', TIME_TYPE: 'UT', TIME_DIGITS: 'FRACSEC', VEC_TABLE: '1', VEC_CORR: 'NONE', CSV_FORMAT: 'YES', OUT_UNITS: 'AU-D', REF_SYSTEM: 'ICRF', REF_PLANE: 'FRAME' });
+            for (const [key, value] of [...query]) if (key !== 'format') query.set(key, "'" + value + "'");
+            const response = await fetch('https://ssd.jpl.nasa.gov/api/horizons.api?' + query, { signal: AbortSignal.timeout(20000) });
+            if (!response.ok) throw new Error(id + ' HTTP ' + response.status);
+            const data = await response.json();
+            if (data.error || !data.result?.includes('$$SOE')) throw new Error(id + ' ' + (data.error ?? data.result));
+            console.log('ATLAS_VECTOR ' + JSON.stringify({ id, text: data.result.split('\n').filter(line => /Target body name|Center body name|Output units|Output type|Reference frame|A\.D\. 2026-Dec-03/.test(line)) }));
+          }
+          JS
