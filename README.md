@@ -6,6 +6,14 @@ Emails: [student emails here]
 
 Note: the README template uses the word "app" to mean the "website" OR "mobile app" you build for this project.
 
+## Coordinate data
+
+Search and Random use a dated snapshot of Sun-centered J2000 equatorial X, Y, and Z positions in astronomical units. The app shows the time and the source used for each object. The initial offline snapshot was generated from [Astronomy Engine](https://github.com/cosinekitty/astronomy) and [CelesTrak orbital elements](https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE).
+
+After `npm install`, run `npm run update:ephemeris` with internet access. This uses [IMCCE Miriade](https://ssp.imcce.fr/webservices/miriade/api/ephemcc/) for the planets and Moon, and [CelesTrak](https://celestrak.org/NORAD/documentation/gp-data-formats.php) for the ISS. Both are accessible without API keys. The refresh defaults to the timestamp of the latest ISS orbit. You can pass a UTC time after `--` within two days of that orbit to limit propagation error.
+
+The updater estimates the ISS position using [satellite.js](https://github.com/shashwatak/satellite-js), rotates it into the J2000 frame, and adds it to Earth's position at the same time. The saved snapshot is replaced only after all positions are available. Run `npm run build` to include the updated data in an offline build.
+
 ## Project Basics
 1. What framework(s) did you use?
 
