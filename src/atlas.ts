@@ -3,7 +3,6 @@ import spacecraftCatalog from './spacecraft.json';
 
 export type Point = { x: number; y: number; z: number };
 export type DistanceUnit = 'AU' | 'km';
-export type DiscoveryCategory = 'all' | 'planet' | 'spacecraft';
 
 export type SpaceObject = {
   id: string;
@@ -101,12 +100,6 @@ export const objects: SpaceObject[] = [
   ...spacecraft,
 ];
 
-const discoveryPools = {
-  all: objects,
-  planet: objects.filter(({ kind }) => ['Planet', 'Gas giant', 'Ice giant'].includes(kind)),
-  spacecraft,
-};
-
 export function distanceBetween(first: Point, second: Point) {
   return Math.hypot(first.x - second.x, first.y - second.y, first.z - second.z);
 }
@@ -121,8 +114,8 @@ export function findNearest(position: Point) {
   return nearest;
 }
 
-export function randomPosition(category: DiscoveryCategory, previousObjectId?: string): Point {
-  const candidates = discoveryPools[category].filter(({ id }) => id !== previousObjectId);
+export function randomSpacecraftPosition(previousObjectId?: string): Point {
+  const candidates = spacecraft.filter(({ id }) => id !== previousObjectId);
   const target = candidates[Math.floor(Math.random() * candidates.length)];
   const neighborDistance = Math.min(...objects.filter(({ id }) => id !== target.id)
     .map(({ position }) => distanceBetween(target.position, position)));

@@ -3,9 +3,9 @@ import { createRoot } from 'react-dom/client';
 import type { FormEvent, ReactNode } from 'react';
 import {
   distanceBetween, ephemerisEpoch, examplePosition, findNearest, formatCoordinates, formatDistance, formatEpoch,
-  getEphemerisSource, objects, parseCoordinates, randomPosition,
+  getEphemerisSource, objects, parseCoordinates, randomSpacecraftPosition,
 } from './atlas';
-import type { DiscoveryCategory, DistanceUnit, Point, SpaceObject } from './atlas';
+import type { DistanceUnit, Point, SpaceObject } from './atlas';
 import './styles.css';
 
 const artwork = import.meta.glob<string>('./assets/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -14,7 +14,6 @@ const distanceUnits = ['AU', 'km'] as const;
 
 const iconPaths = {
   search: <><circle cx="10.75" cy="10.75" r="6.75" /><path d="m16 16 4.5 4.5" /></>,
-  shuffle: <><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c1.7 0 3.1-1.2 4.4-2.8M14.6 8.8C15.9 7.2 17.3 6 19 6h2m-4-4 4 4-4 4" /></>,
   left: <path d="M21 12H3m7-7-7 7 7 7" />,
   right: <path d="M3 12h18m-7-7 7 7-7 7" />,
 };
@@ -42,7 +41,7 @@ function ObjectImage({ object, className }: { object: SpaceObject; className: st
   return <img className={className} src={artwork['./assets/' + object.id + '.webp']} alt="" draggable={false} />;
 }
 
-function SearchPage({ query, unit, result, error, onInput, onChangeUnit, onSearch, onRandom, onExample }: {
+function SearchPage({ query, unit, result, error, onInput, onChangeUnit, onSearch, onRandomSpacecraft, onExample }: {
   query: string;
   unit: DistanceUnit;
   result: Discovery | null;
@@ -50,7 +49,7 @@ function SearchPage({ query, unit, result, error, onInput, onChangeUnit, onSearc
   onInput: (value: string) => void;
   onChangeUnit: (unit: DistanceUnit) => void;
   onSearch: (event: FormEvent<HTMLFormElement>) => void;
-  onRandom: (category: DiscoveryCategory) => void;
+  onRandomSpacecraft: () => void;
   onExample: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -79,14 +78,10 @@ function SearchPage({ query, unit, result, error, onInput, onChangeUnit, onSearc
               <button key={option} type="button" aria-pressed={option === unit} onClick={() => onChangeUnit(option)}>{option}</button>
             ))}
           </div>
-          {!result && <button type="button" className="coordinate-example" onClick={tryExample}>Try Mars example</button>}
+          {!result && <button type="button" className="coordinate-action" onClick={tryExample}>Try Mars example</button>}
+          <button type="button" className="coordinate-action" onClick={onRandomSpacecraft}>Random spacecraft</button>
         </div>
         {error && <p className="search-error" id="coordinate-error" role="alert">{error}</p>}
-        <div className="random-actions" role="group" aria-label="Random exploration">
-          <button type="button" onClick={() => onRandom('all')}><Icon name="shuffle" />Random object</button>
-          <button type="button" onClick={() => onRandom('planet')}>Random planet</button>
-          <button type="button" onClick={() => onRandom('spacecraft')}>Random spacecraft</button>
-        </div>
       </div>
       <div className="sr-only" role="status">
         {result && result.object.name + ' is the nearest object, ' + formatDistance(result.distance, 'km') + ' away.'}
@@ -214,7 +209,7 @@ function App() {
   } else if (path === '/') {
     page = <SearchPage query={query} unit={unit} result={result} error={error} onInput={handleInput}
       onChangeUnit={handleChangeUnit} onSearch={handleSearch}
-      onRandom={(category) => discover(randomPosition(category, result?.object.id))}
+      onRandomSpacecraft={() => discover(randomSpacecraftPosition(result?.object.id))}
       onExample={() => discover(examplePosition)} />;
   } else {
     page = <article className="details"><h1>Object not found</h1><a href="#/" className="back-link"><Icon name="left" />Back to search</a></article>;

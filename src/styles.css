@@ -166,45 +166,19 @@ img { display: block; max-width: 100%; }
   color: var(--ink);
 }
 
-.coordinate-example {
+.coordinate-action {
   min-height: 28px;
   padding: 2px 0;
   border: 0;
   border-radius: 4px;
   background: transparent;
   color: #a9d1fa;
-  font-variant-numeric: tabular-nums;
   text-decoration: underline;
   text-underline-offset: .24em;
 }
 
-.coordinate-example:hover { color: var(--ink); }
+.coordinate-action:hover { color: var(--ink); }
 .search-error { margin: 10px 6px 0; color: #ffc5b4; font-size: .9rem; line-height: 1.4; text-align: center; }
-
-.random-actions {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-}
-
-.random-actions button {
-  display: inline-flex;
-  align-items: center;
-  gap: .45em;
-  min-height: 34px;
-  padding: 5px 11px;
-  border: 1px solid var(--line);
-  border-radius: 100px;
-  background: #101c2a;
-  color: #d5e4f6;
-  font-size: .875rem;
-  transition: background 170ms, transform 220ms var(--spring);
-}
-
-.random-actions button:hover { background: #1d334d; }
-.random-actions button:active { transform: scale(.94); }
 
 .discovery {
   display: flex;
@@ -357,7 +331,6 @@ img { display: block; max-width: 100%; }
   .search-icon svg { width: 19px; height: 19px; }
   .search-bar input { font-size: 1rem; padding-inline: 4px; }
   .search-submit { min-width: 0; padding-inline: 14px; font-size: .94rem; }
-  .random-actions button { min-height: 38px; }
   .discovery-image { width: min(89vw, 55svh, 450px); }
   .discovery-copy { margin-top: clamp(-107px, -15vw, -43px); }
   .discovery h2 { font-size: clamp(2.7rem, 10vw, 3.85rem); }
