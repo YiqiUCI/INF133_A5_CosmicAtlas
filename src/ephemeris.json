@@ -5,9 +5,9 @@
       "name": "Astronomy Engine",
       "url": "https://github.com/cosinekitty/astronomy"
     },
-    "iss": {
+    "spacecraft": {
       "name": "CelesTrak",
-      "url": "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE"
+      "url": "https://celestrak.org/NORAD/elements/gp.php"
     }
   },
   "coordinates": {
@@ -47,9 +47,50 @@
       "z": 0.4707983657
     },
     "iss": {
-      "x": 0.3287595132,
-      "y": 0.8527486361,
-      "z": 0.3696482417
+      "x": 0.3287595134,
+      "y": 0.8527486355,
+      "z": 0.3696482388
+    },
+    "hubble": {
+      "x": 0.3287610818,
+      "y": 0.8527392862,
+      "z": 0.3696433372
+    },
+    "tiangong": {
+      "x": 0.3288347919,
+      "y": 0.8527806661,
+      "z": 0.3696656943
+    },
+    "terra": {
+      "x": 0.3288215627,
+      "y": 0.8527639647,
+      "z": 0.3696055893
+    }
+  },
+  "orbits": {
+    "iss": {
+      "catalogName": "ISS (ZARYA)",
+      "inclinationDegrees": 51.6308,
+      "periodMinutes": 92.92,
+      "epoch": "2026-12-03T14:04:10.486Z"
+    },
+    "hubble": {
+      "catalogName": "HST",
+      "inclinationDegrees": 28.4752,
+      "periodMinutes": 93.96,
+      "epoch": "2026-12-03T05:32:22.402Z"
+    },
+    "tiangong": {
+      "catalogName": "CSS (TIANHE)",
+      "inclinationDegrees": 41.4711,
+      "periodMinutes": 92.31,
+      "epoch": "2026-12-03T03:04:14.369Z"
+    },
+    "terra": {
+      "catalogName": "TERRA",
+      "inclinationDegrees": 97.924,
+      "periodMinutes": 98.55,
+      "epoch": "2026-12-03T14:13:26.460Z"
     }
   }
 }

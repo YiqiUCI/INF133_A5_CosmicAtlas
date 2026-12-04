@@ -1,4 +1,5 @@
 import ephemeris from './ephemeris.json';
+import spacecraftCatalog from './spacecraft.json';
 
 export type Point = { x: number; y: number; z: number };
 
@@ -9,18 +10,38 @@ export type SpaceObject = {
   position: Point;
   description: string;
   related: string[];
+  orbit?: {
+    noradId: number;
+    catalogName: string;
+    periodMinutes: number;
+    inclinationDegrees: number;
+    epoch: string;
+  };
 };
 
 const { coordinates } = ephemeris;
-export function getEphemerisSource(id: string) {
-  return id === 'iss' ? ephemeris.sources.iss : ephemeris.sources.solarSystem;
+export function getEphemerisSource(object: SpaceObject) {
+  if (!object.orbit) return ephemeris.sources.solarSystem;
+  const { name, url } = ephemeris.sources.spacecraft;
+  return { name, url: `${url}?CATNR=${object.orbit.noradId}&FORMAT=TLE` };
 }
-export const ephemerisEpoch = `${ephemeris.epoch.slice(0, 10)} ${ephemeris.epoch.slice(11, 19)} UTC`;
+
+export function formatEpoch(epoch: string) {
+  return `${epoch.slice(0, 10)} ${epoch.slice(11, 19)} UTC`;
+}
+
+export const ephemerisEpoch = formatEpoch(ephemeris.epoch);
 export const examplePosition = {
   x: Number(coordinates.mars.x.toFixed(3)),
   y: Number(coordinates.mars.y.toFixed(3)),
   z: Number((coordinates.mars.z + 0.18).toFixed(3)),
 };
+
+const spacecraftIds = Object.keys(spacecraftCatalog) as (keyof typeof spacecraftCatalog)[];
+const spacecraft: SpaceObject[] = spacecraftIds.map(id => {
+  const { noradId, ...object } = spacecraftCatalog[id];
+  return { id, ...object, position: coordinates[id], orbit: { noradId, ...ephemeris.orbits[id] } };
+});
 
 export const objects: SpaceObject[] = [
   {
@@ -35,19 +56,13 @@ export const objects: SpaceObject[] = [
   },
   {
     id: 'earth', name: 'Earth', kind: 'Planet', position: coordinates.earth,
-    description: 'Our home is a rocky planet with vast oceans, a protective atmosphere, and the only life we know of. Look nearby to find the Moon and the International Space Station.',
-    related: ['moon', 'iss'],
+    description: 'Our home is a rocky planet with vast oceans, a protective atmosphere, and the only life we know of. Explore the Moon and the spacecraft that orbit Earth.',
+    related: ['moon', ...spacecraftIds],
   },
   {
     id: 'moon', name: 'Moon', kind: 'Natural satellite', position: coordinates.moon,
     description: 'Earth’s natural satellite. Its gravitational pull helps create ocean tides, and craters preserve a record of impacts on its surface.',
     related: ['earth', 'iss'],
-  },
-  {
-    id: 'iss', name: 'International Space Station', kind: 'Space station',
-    position: coordinates.iss,
-    description: 'An orbiting research lab where crews live and work in microgravity. It circles Earth about once every 90 minutes.',
-    related: ['earth', 'moon'],
   },
   {
     id: 'mars', name: 'Mars', kind: 'Planet', position: coordinates.mars,
@@ -64,6 +79,7 @@ export const objects: SpaceObject[] = [
     description: 'A gas giant best known for its wide rings. The rings are made mostly of ice, with pieces that range from tiny grains to much larger chunks.',
     related: ['jupiter', 'sun'],
   },
+  ...spacecraft,
 ];
 
 export function distanceBetween(first: Point, second: Point) {
@@ -80,8 +96,9 @@ export function findNearest(position: Point) {
   return nearest;
 }
 
-export function randomPosition(previousObjectId?: string): Point {
-  const candidates = objects.filter(({ id }) => id !== previousObjectId);
+export function randomPosition(previousObjectId?: string, spacecraftOnly = false): Point {
+  const pool = spacecraftOnly ? spacecraft : objects;
+  const candidates = pool.filter(({ id }) => id !== previousObjectId);
   const target = candidates[Math.floor(Math.random() * candidates.length)];
   const neighborDistance = Math.min(...objects.filter(({ id }) => id !== target.id)
     .map(({ position }) => distanceBetween(target.position, position)));

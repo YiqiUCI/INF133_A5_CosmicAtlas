@@ -190,6 +190,15 @@ img { display: block; max-width: 100%; }
   animation: copy-in 440ms ease-out 210ms both;
 }
 
+.spacecraft-discovery .discovery-image {
+  width: min(86vw, 72svh, 640px);
+  height: min(43svh, 370px);
+  aspect-ratio: auto;
+}
+
+.spacecraft-discovery .discovery-image .planet-image { mask-image: none; translate: none; }
+.spacecraft-discovery .discovery-copy { margin-top: 20px; }
+
 .discovery h2, .details h1 {
   margin: 0;
   color: var(--ink);

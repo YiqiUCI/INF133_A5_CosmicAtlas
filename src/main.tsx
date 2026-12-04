@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useRef, useState, useSyncExternalStore } from 'r
 import { createRoot } from 'react-dom/client';
 import type { FormEvent, ReactNode } from 'react';
 import {
-  distanceBetween, ephemerisEpoch, examplePosition, findNearest, formatCoordinates, formatDistance,
+  distanceBetween, ephemerisEpoch, examplePosition, findNearest, formatCoordinates, formatDistance, formatEpoch,
   getEphemerisSource, objects, parseCoordinates, randomPosition,
 } from './atlas';
 import type { Point, SpaceObject } from './atlas';
@@ -42,13 +42,14 @@ function ObjectImage({ object, className }: { object: SpaceObject; className: st
   return <img className={className} src={artwork['./assets/' + object.id + '.webp']} alt="" draggable={false} />;
 }
 
-function SearchPage({ query, result, error, onInput, onSearch, onRandom, onExample }: {
+function SearchPage({ query, result, error, onInput, onSearch, onRandom, onRandomSpacecraft, onExample }: {
   query: string;
   result: Discovery | null;
   error: string;
   onInput: (value: string) => void;
   onSearch: (event: FormEvent<HTMLFormElement>) => void;
   onRandom: () => void;
+  onRandomSpacecraft: () => void;
   onExample: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -70,9 +71,10 @@ function SearchPage({ query, result, error, onInput, onSearch, onRandom, onExamp
             autoComplete="off" autoCapitalize="off" spellCheck={false} />
           <button type="button" className="random-button blue-control" onClick={onRandom}><Icon name="shuffle" />Random</button>
         </form>
-        <div className={result ? 'sr-only' : 'coordinate-help'}>
-          <span id="coordinate-hint">Enter X, Y, Z in astronomical units (AU), then press Enter.</span>
+        <div className="coordinate-help">
+          <span id="coordinate-hint" className={result ? 'sr-only' : undefined}>Enter X, Y, Z in astronomical units (AU), then press Enter.</span>
           {!result && <button type="button" className="coordinate-example" onClick={tryExample}>Try {exampleCoordinates}</button>}
+          <button type="button" className="coordinate-example" onClick={onRandomSpacecraft}>Random spacecraft</button>
         </div>
         {error && <p className="search-error" id="coordinate-error" role="alert">{error}</p>}
       </div>
@@ -80,7 +82,7 @@ function SearchPage({ query, result, error, onInput, onSearch, onRandom, onExamp
         {result && result.object.name + ' is the nearest object, ' + formatDistance(result.distance) + ' away.'}
       </div>
       {result && (
-        <section className="discovery" key={result.sequence} aria-labelledby="discovery-name">
+        <section className={`discovery${result.object.orbit ? ' spacecraft-discovery' : ''}`} key={result.sequence} aria-labelledby="discovery-name">
           <div className="discovery-image">
             <ObjectImage object={result.object} className="planet-image" />
           </div>
@@ -98,7 +100,7 @@ function SearchPage({ query, result, error, onInput, onSearch, onRandom, onExamp
 
 function ObjectDetails({ object, position }: { object: SpaceObject; position?: Point }) {
   const related = object.related.flatMap((id) => objects.filter((candidate) => candidate.id === id));
-  const source = getEphemerisSource(object.id);
+  const source = getEphemerisSource(object);
 
   return (
     <article className="details">
@@ -113,6 +115,12 @@ function ObjectDetails({ object, position }: { object: SpaceObject; position?: P
             {position && <div><dt>Distance from you</dt><dd>{formatDistance(distanceBetween(position, object.position))}</dd></div>}
             <div><dt>Sun-centered coordinates</dt><dd>{formatCoordinates(object.position)} AU</dd></div>
             <div><dt>Data snapshot</dt><dd>{ephemerisEpoch}<br /><a className="data-source" href={source.url} target="_blank" rel="noreferrer">{source.name}</a></dd></div>
+            {object.orbit && <>
+              <div><dt>Catalog entry</dt><dd>{object.orbit.catalogName} · NORAD {object.orbit.noradId}</dd></div>
+              <div><dt>Orbital period</dt><dd>{object.orbit.periodMinutes} min</dd></div>
+              <div><dt>Orbital inclination</dt><dd>{object.orbit.inclinationDegrees.toFixed(2)}°</dd></div>
+              <div><dt>Orbit elements dated</dt><dd>{formatEpoch(object.orbit.epoch)}</dd></div>
+            </>}
           </dl>
           <section className="related" aria-labelledby="related-heading">
             <h2 id="related-heading">Related objects</h2>
@@ -178,7 +186,9 @@ function App() {
     page = <ObjectDetails object={object} position={result?.position} />;
   } else if (path === '/') {
     page = <SearchPage query={query} result={result} error={error} onInput={handleInput} onSearch={handleSearch}
-      onRandom={() => discover(randomPosition(result?.object.id))} onExample={() => discover(examplePosition)} />;
+      onRandom={() => discover(randomPosition(result?.object.id))}
+      onRandomSpacecraft={() => discover(randomPosition(result?.object.id, true))}
+      onExample={() => discover(examplePosition)} />;
   } else {
     page = <article className="details"><h1>Object not found</h1><a href="#/" className="back-link"><Icon name="left" />Back to search</a></article>;
   }

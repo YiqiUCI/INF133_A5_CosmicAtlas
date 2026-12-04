@@ -1,0 +1,46 @@
+{
+  "iss": {
+    "name": "International Space Station",
+    "noradId": 25544,
+    "kind": "Space station",
+    "description": "Astronauts live and work in microgravity aboard this orbiting laboratory.",
+    "related": [
+      "earth",
+      "tiangong",
+      "hubble"
+    ]
+  },
+  "hubble": {
+    "name": "Hubble Space Telescope",
+    "noradId": 20580,
+    "kind": "Space telescope",
+    "description": "Launched aboard Space Shuttle Discovery in 1990, Hubble observes planets, stars, and distant galaxies from Earth orbit.",
+    "related": [
+      "earth",
+      "iss",
+      "terra"
+    ]
+  },
+  "tiangong": {
+    "name": "Tiangong Space Station",
+    "noradId": 48274,
+    "kind": "Space station",
+    "description": "China’s modular space station supports crewed missions and experiments. The orbit here tracks Tianhe, its central module.",
+    "related": [
+      "earth",
+      "iss",
+      "hubble"
+    ]
+  },
+  "terra": {
+    "name": "Terra",
+    "noradId": 25994,
+    "kind": "Earth observation satellite",
+    "description": "NASA’s Terra mission used five instruments to study how Earth’s land, oceans, atmosphere, and climate interact.",
+    "related": [
+      "earth",
+      "hubble",
+      "tiangong"
+    ]
+  }
+}
