@@ -1,4 +1,5 @@
 import ephemeris from './ephemeris.json';
+import horizonsCatalog from './horizons-objects.json';
 import spacecraftCatalog from './spacecraft.json';
 
 export type Point = { x: number; y: number; z: number };
@@ -24,6 +25,8 @@ const { coordinates } = ephemeris;
 const kilometersPerAu = 149_597_870.7;
 const wholeKilometers = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 export function getEphemerisSource(object: SpaceObject) {
+  const { horizons } = ephemeris.sources;
+  if (horizons.objects.includes(object.id)) return horizons;
   if (!object.orbit) return ephemeris.sources.solarSystem;
   const { name, url } = ephemeris.sources.spacecraft;
   return { name, url: `${url}?CATNR=${object.orbit.noradId}&FORMAT=TLE` };
@@ -45,6 +48,10 @@ const spacecraft: SpaceObject[] = spacecraftIds.map(id => {
   const { noradId, ...object } = spacecraftCatalog[id];
   return { id, ...object, position: coordinates[id], orbit: { noradId, ...ephemeris.orbits[id] } };
 });
+const horizonsIds = Object.keys(horizonsCatalog) as (keyof typeof horizonsCatalog)[];
+const horizonsObjects: SpaceObject[] = horizonsIds.map(id => ({
+  id, ...horizonsCatalog[id], position: coordinates[id],
+}));
 
 export const objects: SpaceObject[] = [
   {
@@ -75,17 +82,17 @@ export const objects: SpaceObject[] = [
   {
     id: 'mars', name: 'Mars', kind: 'Planet', position: coordinates.mars,
     description: 'The red planet gets its color from iron-rich dust. Its surface holds evidence of ancient rivers and is home to Olympus Mons, the tallest volcano in the Solar System.',
-    related: ['earth', 'jupiter'],
+    related: ['earth', 'ceres', 'jupiter'],
   },
   {
     id: 'jupiter', name: 'Jupiter', kind: 'Gas giant', position: coordinates.jupiter,
     description: 'The largest planet in our Solar System. Its bands are fast-moving clouds, and its Great Red Spot is a long-lived storm.',
-    related: ['mars', 'saturn'],
+    related: ['europa', 'ganymede', 'mars', 'saturn'],
   },
   {
     id: 'saturn', name: 'Saturn', kind: 'Gas giant', position: coordinates.saturn,
     description: 'A gas giant best known for its wide rings. The rings are made mostly of ice, with pieces that range from tiny grains to much larger chunks.',
-    related: ['jupiter', 'uranus'],
+    related: ['titan', 'enceladus', 'jupiter', 'uranus'],
   },
   {
     id: 'uranus', name: 'Uranus', kind: 'Ice giant', position: coordinates.uranus,
@@ -95,8 +102,9 @@ export const objects: SpaceObject[] = [
   {
     id: 'neptune', name: 'Neptune', kind: 'Ice giant', position: coordinates.neptune,
     description: 'The most distant of the eight planets. Neptune has a blue atmosphere with streaks of clouds and powerful storms.',
-    related: ['uranus', 'saturn'],
+    related: ['uranus', 'pluto', 'haumea', 'makemake', 'eris'],
   },
+  ...horizonsObjects,
   ...spacecraft,
 ];
 

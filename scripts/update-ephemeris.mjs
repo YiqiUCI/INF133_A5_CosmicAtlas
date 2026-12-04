@@ -1,8 +1,10 @@
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { heliocentricPosition, parseOrbit } from './celestrak.mjs';
+import { horizonsSource, horizonsUrl, parseHorizonsPosition } from './horizons.mjs';
 
 const snapshotFile = new URL('../src/ephemeris.json', import.meta.url);
 const catalogFile = new URL('../src/spacecraft.json', import.meta.url);
+const horizonsFile = new URL('../src/horizons-objects.json', import.meta.url);
 const miriadeUrl = 'https://ssp.imcce.fr/webservices/miriade/api/ephemcc.php';
 const celestrakUrl = 'https://celestrak.org/NORAD/elements/gp.php';
 const sources = {
@@ -11,8 +13,11 @@ const sources = {
 };
 const targets = {
   mercury: 'p:Mercury', venus: 'p:Venus', earth: 'p:Earth', moon: 's:Moon',
-  mars: 'p:Mars', jupiter: 'p:Jupiter', saturn: 'p:Saturn',
-  uranus: 'p:Uranus', neptune: 'p:Neptune',
+  mars: 'p:Mars', uranus: 'p:Uranus', neptune: 'p:Neptune',
+};
+const parentPlanets = {
+  jupiter: { name: 'Jupiter', horizonsTarget: '599' },
+  saturn: { name: 'Saturn', horizonsTarget: '699' },
 };
 function readEpoch(input) {
   if (!input) return null;
@@ -85,18 +90,24 @@ function roundPosition({ x, y, z }) {
 async function refresh() {
   const requested = readEpoch(process.argv[2]);
   const catalog = JSON.parse(await readFile(catalogFile, 'utf8'));
+  const horizonsTargets = { ...parentPlanets, ...JSON.parse(await readFile(horizonsFile, 'utf8')) };
   const orbits = await getSpacecraftOrbits(catalog);
   const epoch = requested ?? new Date(orbits.iss.data.epoch);
   const coordinates = { sun: { x: 0, y: 0, z: 0 } };
   for (const [id, target] of Object.entries(targets)) {
     coordinates[id] = await getPosition(target, epoch);
   }
+  // Get the planet centers and their moons from the same reference solution.
+  for (const [id, { horizonsTarget, name }] of Object.entries(horizonsTargets)) {
+    const response = await getResponse(horizonsUrl(horizonsTarget, epoch), 'NASA JPL Horizons (' + name + ')');
+    coordinates[id] = parseHorizonsPosition(await response.json(), name, epoch);
+  }
   for (const [id, orbit] of Object.entries(orbits)) {
     coordinates[id] = heliocentricPosition(orbit, epoch, coordinates.earth);
   }
   const snapshot = {
     epoch: epoch.toISOString(),
-    sources,
+    sources: { ...sources, horizons: { ...horizonsSource, objects: Object.keys(horizonsTargets) } },
     coordinates: Object.fromEntries(Object.entries(coordinates).map(([id, p]) => [id, roundPosition(p)])),
     orbits: Object.fromEntries(Object.entries(orbits).map(([id, orbit]) => [id, orbit.data])),
   };
@@ -107,7 +118,7 @@ async function refresh() {
   } finally {
     await rm(staging, { force: true });
   }
-  console.log('Updated positions from IMCCE Miriade and CelesTrak for ' + snapshot.epoch + '.');
+  console.log('Updated positions from IMCCE Miriade, NASA JPL Horizons and CelesTrak for ' + snapshot.epoch + '.');
 }
 
 try {

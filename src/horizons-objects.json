@@ -1,0 +1,65 @@
+{
+  "pluto": {
+    "name": "Pluto",
+    "kind": "Dwarf planet",
+    "horizonsTarget": "999",
+    "description": "New Horizons flew past Pluto in 2015, revealing towering ice mountains and a bright, heart-shaped region on this distant world.",
+    "related": ["neptune", "haumea", "makemake", "eris"]
+  },
+  "ceres": {
+    "name": "Ceres",
+    "kind": "Dwarf planet",
+    "horizonsTarget": "1;",
+    "description": "Ceres is the largest object in the asteroid belt between Mars and Jupiter. The Dawn mission studied its cratered surface and bright salt deposits.",
+    "related": ["mars", "jupiter", "pluto"]
+  },
+  "haumea": {
+    "name": "Haumea",
+    "kind": "Dwarf planet",
+    "horizonsTarget": "136108;",
+    "description": "Haumea is a dwarf planet in the Kuiper Belt. It spins so fast that it has stretched into a shape closer to a football than a sphere.",
+    "related": ["pluto", "makemake", "eris"]
+  },
+  "makemake": {
+    "name": "Makemake",
+    "kind": "Dwarf planet",
+    "horizonsTarget": "136472;",
+    "description": "Makemake is one of the brightest worlds in the Kuiper Belt. It has a tiny known moon nicknamed MK 2.",
+    "related": ["pluto", "haumea", "eris"]
+  },
+  "eris": {
+    "name": "Eris",
+    "kind": "Dwarf planet",
+    "horizonsTarget": "136199;",
+    "description": "Eris is close to Pluto in size. It follows a long, tilted orbit far beyond Neptune and has a small moon named Dysnomia.",
+    "related": ["pluto", "haumea", "makemake"]
+  },
+  "europa": {
+    "name": "Europa",
+    "kind": "Natural satellite",
+    "horizonsTarget": "502",
+    "description": "Dark fractures cross the icy crust of this moon of Jupiter. Evidence points to an ocean of liquid water below the crust.",
+    "related": ["jupiter", "ganymede"]
+  },
+  "ganymede": {
+    "name": "Ganymede",
+    "kind": "Natural satellite",
+    "horizonsTarget": "503",
+    "description": "Jupiter's Ganymede is the largest moon in the Solar System. It generates its own magnetic field and may have a deep ocean beneath its ice.",
+    "related": ["jupiter", "europa"]
+  },
+  "titan": {
+    "name": "Titan",
+    "kind": "Natural satellite",
+    "horizonsTarget": "606",
+    "description": "Saturn's largest moon is wrapped in a thick, hazy atmosphere. Rivers and lakes of liquid methane and ethane lie on its surface.",
+    "related": ["saturn", "enceladus"]
+  },
+  "enceladus": {
+    "name": "Enceladus",
+    "kind": "Natural satellite",
+    "horizonsTarget": "602",
+    "description": "Water vapor and ice grains erupt from cracks near the south pole of this small Saturnian moon. The plumes come from an ocean beneath its bright icy shell.",
+    "related": ["saturn", "titan"]
+  }
+}
