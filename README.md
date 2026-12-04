@@ -8,9 +8,9 @@ Note: the README template uses the word "app" to mean the "website" OR "mobile a
 
 ## Coordinate data
 
-Search and Random use a dated snapshot of Sun-centered J2000 equatorial X, Y, and Z positions in astronomical units. The app shows the time and the source used for each object. The bundled planetary positions come from [Astronomy Engine](https://github.com/cosinekitty/astronomy) and the spacecraft orbits come from [CelesTrak](https://celestrak.org/NORAD/documentation/gp-data-formats.php).
+Search uses a dated snapshot of Sun-centered J2000 equatorial X, Y, and Z positions. Enter coordinates in AU or km and press Enter or click Search. Changing units converts the coordinates already entered. Distances appear in km and AU. The app shows the time and the source used for each object. The bundled planetary positions come from [Astronomy Engine](https://github.com/cosinekitty/astronomy) and the spacecraft orbits come from [CelesTrak](https://celestrak.org/NORAD/documentation/gp-data-formats.php).
 
-Random spacecraft picks a coordinate near the ISS, Hubble Space Telescope, Tiangong Space Station, or Terra. Each detail page shows the CelesTrak catalog name, NORAD number, orbital period, inclination, and the time of the orbital elements. The Hubble, Tiangong, and Terra images are AI-generated illustrations.
+Random planet samples near one of the [eight planets](https://science.nasa.gov/solar-system/planets/). Random spacecraft picks a coordinate near the ISS, Hubble Space Telescope, Tiangong Space Station, or Terra. Each spacecraft detail page shows the CelesTrak catalog name, NORAD number, orbital period, inclination, and the time of the orbital elements. The Mercury, Uranus, Neptune, Hubble, Tiangong, and Terra images are AI-generated illustrations.
 
 After `npm install`, run `npm run update:ephemeris` with internet access. This uses [IMCCE Miriade](https://ssp.imcce.fr/webservices/miriade/api/ephemcc/) for the planets and Moon and CelesTrak for the four spacecraft. Both are accessible without API keys. The refresh defaults to the epoch of the latest ISS orbit. To choose a UTC time, pass it after `--`. It must be within two days of each spacecraft's orbit epoch.
 

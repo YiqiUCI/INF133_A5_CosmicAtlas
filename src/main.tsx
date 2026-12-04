@@ -5,12 +5,12 @@ import {
   distanceBetween, ephemerisEpoch, examplePosition, findNearest, formatCoordinates, formatDistance, formatEpoch,
   getEphemerisSource, objects, parseCoordinates, randomPosition,
 } from './atlas';
-import type { Point, SpaceObject } from './atlas';
+import type { DiscoveryCategory, DistanceUnit, Point, SpaceObject } from './atlas';
 import './styles.css';
 
 const artwork = import.meta.glob<string>('./assets/*.webp', { eager: true, query: '?url', import: 'default' });
 const atlasHref = (id: string) => '#/objects/' + id;
-const exampleCoordinates = `${examplePosition.x}, ${examplePosition.y}, ${examplePosition.z}`;
+const distanceUnits = ['AU', 'km'] as const;
 
 const iconPaths = {
   search: <><circle cx="10.75" cy="10.75" r="6.75" /><path d="m16 16 4.5 4.5" /></>,
@@ -42,14 +42,15 @@ function ObjectImage({ object, className }: { object: SpaceObject; className: st
   return <img className={className} src={artwork['./assets/' + object.id + '.webp']} alt="" draggable={false} />;
 }
 
-function SearchPage({ query, result, error, onInput, onSearch, onRandom, onRandomSpacecraft, onExample }: {
+function SearchPage({ query, unit, result, error, onInput, onChangeUnit, onSearch, onRandom, onExample }: {
   query: string;
+  unit: DistanceUnit;
   result: Discovery | null;
   error: string;
   onInput: (value: string) => void;
+  onChangeUnit: (unit: DistanceUnit) => void;
   onSearch: (event: FormEvent<HTMLFormElement>) => void;
-  onRandom: () => void;
-  onRandomSpacecraft: () => void;
+  onRandom: (category: DiscoveryCategory) => void;
   onExample: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -64,22 +65,31 @@ function SearchPage({ query, result, error, onInput, onSearch, onRandom, onRando
       <h1 className="sr-only">Cosmic Atlas</h1>
       <div className="search-area">
         <form role="search" className="search-bar" onSubmit={onSearch}>
-          <button type="submit" className="search-submit" aria-label="Search coordinates"><Icon name="search" /></button>
+          <span className="search-icon"><Icon name="search" /></span>
           <input id="atlas-coordinates" ref={inputRef} type="text" aria-label="Enter coordinates" aria-describedby="coordinate-hint"
             aria-invalid={Boolean(error)} aria-errormessage={error ? 'coordinate-error' : undefined}
-            placeholder="Enter coordinates" value={query} onChange={(event) => onInput(event.target.value)}
-            autoComplete="off" autoCapitalize="off" spellCheck={false} />
-          <button type="button" className="random-button blue-control" onClick={onRandom}><Icon name="shuffle" />Random</button>
+            placeholder="X, Y, Z" value={query} onChange={(event) => onInput(event.target.value)}
+            autoComplete="off" autoCapitalize="off" enterKeyHint="search" spellCheck={false} />
+          <button type="submit" className="search-submit blue-control">Search</button>
         </form>
         <div className="coordinate-help">
-          <span id="coordinate-hint" className={result ? 'sr-only' : undefined}>Enter X, Y, Z in astronomical units (AU), then press Enter.</span>
-          {!result && <button type="button" className="coordinate-example" onClick={tryExample}>Try {exampleCoordinates}</button>}
-          <button type="button" className="coordinate-example" onClick={onRandomSpacecraft}>Random spacecraft</button>
+          <span id="coordinate-hint">Enter X, Y, Z in {unit}. Press <kbd>Enter</kbd> to search.</span>
+          <div className="coordinate-units" role="group" aria-label="Coordinate unit">
+            {distanceUnits.map(option => (
+              <button key={option} type="button" aria-pressed={option === unit} onClick={() => onChangeUnit(option)}>{option}</button>
+            ))}
+          </div>
+          {!result && <button type="button" className="coordinate-example" onClick={tryExample}>Try Mars example</button>}
         </div>
         {error && <p className="search-error" id="coordinate-error" role="alert">{error}</p>}
+        <div className="random-actions" role="group" aria-label="Random exploration">
+          <button type="button" onClick={() => onRandom('all')}><Icon name="shuffle" />Random object</button>
+          <button type="button" onClick={() => onRandom('planet')}>Random planet</button>
+          <button type="button" onClick={() => onRandom('spacecraft')}>Random spacecraft</button>
+        </div>
       </div>
       <div className="sr-only" role="status">
-        {result && result.object.name + ' is the nearest object, ' + formatDistance(result.distance) + ' away.'}
+        {result && result.object.name + ' is the nearest object, ' + formatDistance(result.distance, 'km') + ' away.'}
       </div>
       {result && (
         <section className={`discovery${result.object.orbit ? ' spacecraft-discovery' : ''}`} key={result.sequence} aria-labelledby="discovery-name">
@@ -88,7 +98,7 @@ function SearchPage({ query, result, error, onInput, onSearch, onRandom, onRando
           </div>
           <div className="discovery-copy">
             <h2 id="discovery-name">{result.object.name}</h2>
-            <p>Nearest object <span aria-hidden="true">·</span> {formatDistance(result.distance)}</p>
+            <p>Nearest object · {formatDistance(result.distance, 'km')} <small>({formatDistance(result.distance, 'AU')})</small></p>
             <a className="details-button blue-control" href={atlasHref(result.object.id)}>View details <Icon name="right" /></a>
             <p className="snapshot-note">Positions at {ephemerisEpoch}</p>
           </div>
@@ -98,9 +108,10 @@ function SearchPage({ query, result, error, onInput, onSearch, onRandom, onRando
   );
 }
 
-function ObjectDetails({ object, position }: { object: SpaceObject; position?: Point }) {
+function ObjectDetails({ object, position, unit }: { object: SpaceObject; position?: Point; unit: DistanceUnit }) {
   const related = object.related.flatMap((id) => objects.filter((candidate) => candidate.id === id));
   const source = getEphemerisSource(object);
+  const distance = position && distanceBetween(position, object.position);
 
   return (
     <article className="details">
@@ -112,8 +123,8 @@ function ObjectDetails({ object, position }: { object: SpaceObject; position?: P
           <p className="object-kind">{object.kind}</p>
           <p className="object-description">{object.description}</p>
           <dl className="object-facts">
-            {position && <div><dt>Distance from you</dt><dd>{formatDistance(distanceBetween(position, object.position))}</dd></div>}
-            <div><dt>Sun-centered coordinates</dt><dd>{formatCoordinates(object.position)} AU</dd></div>
+            {distance !== undefined && <div><dt>Distance from search point</dt><dd>{formatDistance(distance, 'km')} ({formatDistance(distance, 'AU')})</dd></div>}
+            <div><dt>Sun-centered coordinates</dt><dd>{formatCoordinates(object.position, unit)} {unit}</dd></div>
             <div><dt>Data snapshot</dt><dd>{ephemerisEpoch}<br /><a className="data-source" href={source.url} target="_blank" rel="noreferrer">{source.name}</a></dd></div>
             {object.orbit && <>
               <div><dt>Catalog entry</dt><dd>{object.orbit.catalogName} · NORAD {object.orbit.noradId}</dd></div>
@@ -146,6 +157,7 @@ function App() {
   const path = useSyncExternalStore(watchRoute, readRoute);
   const object = objects.find(({ id }) => path === '/objects/' + id);
   const [query, setQuery] = useState('');
+  const [unit, setUnit] = useState<DistanceUnit>('AU');
   const [result, setResult] = useState<Discovery | null>(null);
   const [error, setError] = useState('');
   const main = useRef<HTMLElement>(null);
@@ -160,18 +172,18 @@ function App() {
   }, [path, object]);
 
   function discover(position: Point) {
-    setQuery(formatCoordinates(position));
+    setQuery(formatCoordinates(position, unit));
     setError('');
     setResult((previous) => ({ ...findNearest(position), position, sequence: (previous?.sequence ?? 0) + 1 }));
   }
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const position = parseCoordinates(query);
+    const position = parseCoordinates(query, unit);
     if (position) {
       discover(position);
     } else {
-      setError(`Use spaces or commas between three numbers, for example ${exampleCoordinates}.`);
+      setError(`Enter three numbers in ${unit}, separated by spaces or commas.`);
     }
   }
 
@@ -181,13 +193,28 @@ function App() {
     if (!value.trim()) setResult(null);
   }
 
+  function handleChangeUnit(nextUnit: DistanceUnit) {
+    if (nextUnit === unit) return;
+    const position = parseCoordinates(query, unit);
+    if (position) {
+      const converted = formatCoordinates(position, nextUnit);
+      if (!parseCoordinates(converted, nextUnit)) {
+        setError(`This position is too large to express in ${nextUnit}.`);
+        return;
+      }
+      setQuery(converted);
+    }
+    setUnit(nextUnit);
+    setError('');
+  }
+
   let page: ReactNode;
   if (object) {
-    page = <ObjectDetails object={object} position={result?.position} />;
+    page = <ObjectDetails object={object} position={result?.position} unit={unit} />;
   } else if (path === '/') {
-    page = <SearchPage query={query} result={result} error={error} onInput={handleInput} onSearch={handleSearch}
-      onRandom={() => discover(randomPosition(result?.object.id))}
-      onRandomSpacecraft={() => discover(randomPosition(result?.object.id, true))}
+    page = <SearchPage query={query} unit={unit} result={result} error={error} onInput={handleInput}
+      onChangeUnit={handleChangeUnit} onSearch={handleSearch}
+      onRandom={(category) => discover(randomPosition(category, result?.object.id))}
       onExample={() => discover(examplePosition)} />;
   } else {
     page = <article className="details"><h1>Object not found</h1><a href="#/" className="back-link"><Icon name="left" />Back to search</a></article>;

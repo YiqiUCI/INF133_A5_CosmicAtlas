@@ -10,8 +10,9 @@ const sources = {
   spacecraft: { name: 'CelesTrak', url: celestrakUrl },
 };
 const targets = {
-  venus: 'p:Venus', earth: 'p:Earth', moon: 's:Moon',
+  mercury: 'p:Mercury', venus: 'p:Venus', earth: 'p:Earth', moon: 's:Moon',
   mars: 'p:Mars', jupiter: 'p:Jupiter', saturn: 'p:Saturn',
+  uranus: 'p:Uranus', neptune: 'p:Neptune',
 };
 function readEpoch(input) {
   if (!input) return null;

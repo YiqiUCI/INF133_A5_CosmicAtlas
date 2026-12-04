@@ -2,6 +2,8 @@ import ephemeris from './ephemeris.json';
 import spacecraftCatalog from './spacecraft.json';
 
 export type Point = { x: number; y: number; z: number };
+export type DistanceUnit = 'AU' | 'km';
+export type DiscoveryCategory = 'all' | 'planet' | 'spacecraft';
 
 export type SpaceObject = {
   id: string;
@@ -20,6 +22,8 @@ export type SpaceObject = {
 };
 
 const { coordinates } = ephemeris;
+const kilometersPerAu = 149_597_870.7;
+const wholeKilometers = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 export function getEphemerisSource(object: SpaceObject) {
   if (!object.orbit) return ephemeris.sources.solarSystem;
   const { name, url } = ephemeris.sources.spacecraft;
@@ -47,12 +51,17 @@ export const objects: SpaceObject[] = [
   {
     id: 'sun', name: 'Sun', kind: 'Star', position: coordinates.sun,
     description: 'The star at the center of our Solar System. Its gravity holds the planets in orbit, and its light gives Earth most of its energy.',
-    related: ['venus', 'earth'],
+    related: ['mercury', 'venus', 'earth'],
+  },
+  {
+    id: 'mercury', name: 'Mercury', kind: 'Planet', position: coordinates.mercury,
+    description: 'The smallest planet and the closest to the Sun. Its rocky surface is covered in impact craters.',
+    related: ['sun', 'venus'],
   },
   {
     id: 'venus', name: 'Venus', kind: 'Planet', position: coordinates.venus,
     description: 'A rocky planet wrapped in thick clouds. Its atmosphere traps so much heat that Venus has the hottest surface of any planet in our Solar System.',
-    related: ['sun', 'earth'],
+    related: ['mercury', 'earth'],
   },
   {
     id: 'earth', name: 'Earth', kind: 'Planet', position: coordinates.earth,
@@ -77,10 +86,26 @@ export const objects: SpaceObject[] = [
   {
     id: 'saturn', name: 'Saturn', kind: 'Gas giant', position: coordinates.saturn,
     description: 'A gas giant best known for its wide rings. The rings are made mostly of ice, with pieces that range from tiny grains to much larger chunks.',
-    related: ['jupiter', 'sun'],
+    related: ['jupiter', 'uranus'],
+  },
+  {
+    id: 'uranus', name: 'Uranus', kind: 'Ice giant', position: coordinates.uranus,
+    description: 'The seventh planet from the Sun. Uranus is an ice giant with a pale blue-green atmosphere.',
+    related: ['saturn', 'neptune'],
+  },
+  {
+    id: 'neptune', name: 'Neptune', kind: 'Ice giant', position: coordinates.neptune,
+    description: 'The most distant of the eight planets. Neptune has a blue atmosphere with streaks of clouds and powerful storms.',
+    related: ['uranus', 'saturn'],
   },
   ...spacecraft,
 ];
+
+const discoveryPools = {
+  all: objects,
+  planet: objects.filter(({ kind }) => ['Planet', 'Gas giant', 'Ice giant'].includes(kind)),
+  spacecraft,
+};
 
 export function distanceBetween(first: Point, second: Point) {
   return Math.hypot(first.x - second.x, first.y - second.y, first.z - second.z);
@@ -96,9 +121,8 @@ export function findNearest(position: Point) {
   return nearest;
 }
 
-export function randomPosition(previousObjectId?: string, spacecraftOnly = false): Point {
-  const pool = spacecraftOnly ? spacecraft : objects;
-  const candidates = pool.filter(({ id }) => id !== previousObjectId);
+export function randomPosition(category: DiscoveryCategory, previousObjectId?: string): Point {
+  const candidates = discoveryPools[category].filter(({ id }) => id !== previousObjectId);
   const target = candidates[Math.floor(Math.random() * candidates.length)];
   const neighborDistance = Math.min(...objects.filter(({ id }) => id !== target.id)
     .map(({ position }) => distanceBetween(target.position, position)));
@@ -116,23 +140,31 @@ export function randomPosition(previousObjectId?: string, spacecraftOnly = false
   };
 }
 
-export function formatDistance(distance: number) {
+export function formatDistance(distance: number, unit: DistanceUnit) {
+  if (unit === 'km') {
+    const kilometers = distance * kilometersPerAu;
+    if (kilometers > 0 && kilometers < 0.001) return '<0.001 km';
+    if (kilometers >= 1 && kilometers < 1e12) return `${wholeKilometers.format(kilometers)} km`;
+    if (Number.isFinite(kilometers)) return `${Number(kilometers.toPrecision(3))} km`;
+  }
   const number = distance > 0 && distance < 0.01 ? distance.toPrecision(3) : distance.toFixed(2);
   return `${Number(number)} AU`;
 }
 
-export function formatCoordinates({ x, y, z }: Point) {
-  return `X ${x}   Y ${y}   Z ${z}`;
+export function formatCoordinates({ x, y, z }: Point, unit: DistanceUnit) {
+  const format = (value: number) => unit === 'km' ? Number((value * kilometersPerAu).toPrecision(16)) : value;
+  return `X ${format(x)}   Y ${format(y)}   Z ${format(z)}`;
 }
 
 const coordinateNumber = '([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?)';
 const coordinatePattern = new RegExp(`^(?:x\\s*[:=]?\\s*)?${coordinateNumber}[\\s,;]+(?:y\\s*[:=]?\\s*)?${coordinateNumber}[\\s,;]+(?:z\\s*[:=]?\\s*)?${coordinateNumber}$`, 'i');
 
-export function parseCoordinates(input: string): Point | null {
+export function parseCoordinates(input: string, unit: DistanceUnit): Point | null {
   const normalized = input.trim().replace(/^\((.*)\)$/, '$1').trim().replace(/[−–]/g, '-');
   const match = coordinatePattern.exec(normalized);
   if (!match) return null;
   const [, rawX, rawY, rawZ] = match;
-  const [x, y, z] = [Number(rawX), Number(rawY), Number(rawZ)];
+  const scale = unit === 'km' ? kilometersPerAu : 1;
+  const [x, y, z] = [Number(rawX) / scale, Number(rawY) / scale, Number(rawZ) / scale];
   return Number.isFinite(Math.hypot(x, y, z)) ? { x, y, z } : null;
 }
